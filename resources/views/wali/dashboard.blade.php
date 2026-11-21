@@ -37,7 +37,7 @@
                 </div>
             </div>
             <div class="flex items-center space-x-4">
-                <p class="text-sm font-bold hidden md:block">Wali dari: {{ $anak->nama }}</p>
+                <p class="text-sm font-bold hidden md:block">Wali dari: {{ $anak->nama ?? 'Siswa' }}</p>
                 <form method="POST" action="/logout">
                     @csrf
                     <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-sm text-sm font-bold transition">Keluar</button>
@@ -49,13 +49,14 @@
     <!-- Konten Utama -->
     <div class="container mx-auto p-6 max-w-5xl">
         
+        @if($anak)
         <!-- Profil Anak -->
         <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border-l-4 border-gold-500 border border-line flex items-center space-x-6">
             <div class="bg-green-050 w-20 h-20 rounded-full flex items-center justify-center text-3xl border border-green-700 flex-shrink-0">👤</div>
             <div>
                 <h2 class="text-2xl font-heading font-semibold text-ink-900">{{ $anak->nama }}</h2>
-                <p class="text-ink-500 text-sm">NISN: {{ $anak->nisn }} • NIPD: {{ $anak->nipd }} • Kelas: {{ $anak->rombels->first()->kode ?? 'Belum ada kelas' }}</p>
-                <p class="text-ink-500 text-xs mt-1">📍 {{ $anak->dusun }}, {{ $anak->kelurahan }}, {{ $anak->kecamatan }}, {{ $anak->kabupaten }}</p>
+                <p class="text-ink-500 text-sm">NISN: {{ $anak->nisn ?? '-' }} • NIPD: {{ $anak->nipd ?? '-' }} • Kelas: {{ $anak->rombels->first()->kode ?? 'Belum ada kelas' }}</p>
+                <p class="text-ink-500 text-xs mt-1">📍 {{ $anak->dusun ?? '-' }}, {{ $anak->kelurahan ?? '-' }}, {{ $anak->kecamatan ?? '-' }}, {{ $anak->kabupaten ?? '-' }}</p>
             </div>
         </div>
 
@@ -104,7 +105,71 @@
                 </div>
             </div>
 
+            <!-- Progres BTQ Terbaru (Full Width) -->
+            <div class="bg-paper rounded-sm shadow-md p-6 border border-line md:col-span-2">
+                <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">📗 Progres BTQ Terbaru</h3>
+                <div class="space-y-3 max-h-64 overflow-y-auto pr-2">
+                    @forelse($btqTerbaru as $item)
+                    <div class="bg-paper-dim p-3 rounded-sm border border-line">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <p class="font-bold text-ink-900 text-sm">
+                                    @if($item->jilid)
+                                        📘 {{ $item->jilid }} <span class="text-ink-500 font-normal">(Hal. {{ $item->halaman }})</span>
+                                    @elseif($item->juz)
+                                        📗 Juz {{ $item->juz }}: {{ $item->surat }} <span class="text-ink-500 font-normal">(Ayat {{ $item->ayat_awal }} - {{ $item->ayat_akhir }})</span>
+                                    @else
+                                        Materi Tidak Spesifik
+                                    @endif
+                                </p>
+                                <p class="text-xs text-ink-500 mt-1">📅 {{ \Carbon\Carbon::parse($item->tanggal)->isoFormat('D MMM Y') }} • 👨‍🏫 {{ $item->pembina->nama ?? 'Pembina' }} • Kelompok: {{ $item->kelompok->nama_kelompok ?? '-' }}</p>
+                                
+                                @if($item->catatan)
+                                    <p class="text-xs text-ink-700 mt-2 italic bg-white p-2 rounded-sm border border-line">📝 {{ $item->catatan }}</p>
+                                @endif
+                            </div>
+                            <span class="text-xs font-bold px-2 py-1 rounded-sm ml-3 flex-shrink-0 {{ $item->nilai == 'Lancar' ? 'bg-green-050 text-green-800 border border-green-700' : ($item->nilai == 'Kurang' ? 'bg-red-50 text-red-700 border border-red-600' : 'bg-gold-500 text-green-900 border border-gold-600') }}">
+                                {{ $item->nilai }}
+                            </span>
+                        </div>
+                    </div>
+                    @empty
+                    <p class="text-ink-500 italic text-center py-4">Belum ada data penilaian BTQ.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            <!-- 🔴 BARU: Jurnal Mengajar Hari Ini (Full Width) -->
+            <div class="bg-paper rounded-sm shadow-md p-6 border border-line md:col-span-2">
+                <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">📝 Jurnal Mengajar Hari Ini</h3>
+                <div class="space-y-3 max-h-64 overflow-y-auto pr-2">
+                    @forelse($jurnalHariIni as $jurnal)
+                    <div class="bg-paper-dim p-3 rounded-sm border border-line">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <p class="font-bold text-ink-900 text-sm">{{ $jurnal->ceklok->jadwal->mapel->nama ?? 'Mapel Umum' }}</p>
+                                <p class="text-xs text-ink-500">👨‍🏫 {{ $jurnal->ceklok->guru->nama ?? 'Guru' }} • 🕒 {{ \Carbon\Carbon::parse($jurnal->ceklok->waktu_mulai)->format('H:i') }}</p>
+                            </div>
+                        </div>
+                        <div class="text-sm text-ink-700 space-y-1">
+                            <p><span class="font-bold text-xs text-ink-500 uppercase">Materi:</span> {{ $jurnal->materi ?? '-' }}</p>
+                            <p><span class="font-bold text-xs text-ink-500 uppercase">Metode:</span> {{ $jurnal->metode ?? '-' }}</p>
+                        </div>
+                    </div>
+                    @empty
+                    <p class="text-ink-500 italic text-center py-4">Tidak ada kegiatan belajar mengajar tercatat untuk hari ini.</p>
+                    @endforelse
+                </div>
+            </div>
+
         </div>
+        @else
+        <!-- Jika Tidak Ada Anak Terhubung -->
+        <div class="bg-yellow-50 border-l-4 border-gold-500 p-6 rounded-sm text-ink-700">
+            <p class="font-bold text-lg">Data Anak Tidak Ditemukan</p>
+            <p class="text-sm mt-2">Silakan hubungi administrator sekolah untuk menghubungkan akun Anda dengan data siswa.</p>
+        </div>
+        @endif
 
         <!-- Footer -->
         <div class="mt-8 text-center pb-8 border-t border-line pt-6">
