@@ -3,13 +3,11 @@
 @section('title', 'Dashboard Guru')
 
 @section('content')
-    {{-- HEADER --}}
     <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border-l-4 border-gold-500 border border-line">
         <h2 class="text-2xl font-heading font-semibold text-ink-900">Selamat Pagi, {{ auth()->user()->nama }}!</h2>
         <p class="text-ink-500 text-sm mt-1">{{ \Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }} • Tahun Ajaran 2026/2027</p>
     </div>
 
-    {{-- NOTIFIKASI TUGAS PAGI --}}
     @if(isset($tasks) && count($tasks) > 0)
     <div class="bg-green-050 border-l-4 border-green-700 p-5 mb-6 rounded-sm shadow border border-line">
         <div class="flex flex-col md:flex-row justify-between items-center gap-4">
@@ -29,7 +27,6 @@
     </div>
     @endif
 
-    {{-- TAMPILAN JADWAL --}}
     @if(isset($jadwalHariIni) && $jadwalHariIni->isNotEmpty())
         <div class="bg-paper rounded-sm shadow-md overflow-hidden border border-line mb-6">
             <div class="bg-paper-dim px-6 py-4 border-b-2 border-gold-500">
@@ -69,7 +66,6 @@
         </div>
     @endif
 
-    {{-- TOMBOL INPUT SETORAN HAFALAN --}}
     @if(auth()->user()->role === 'guru_tahfidz' || auth()->user()->role === 'guru_mapel')
     <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border-l-4 border-gold-500 border border-line flex justify-between items-center">
         <div>
@@ -82,10 +78,7 @@
     </div>
     @endif
 
-    {{-- TOMBOL INPUT PENILAIAN BTQ --}}
-    @php
-        $isPembinaBtq = \App\Models\KelompokBtq::where('pembina_id', auth()->id())->exists();
-    @endphp
+    @php $isPembinaBtq = \App\Models\KelompokBtq::where('pembina_id', auth()->id())->exists(); @endphp
     @if($isPembinaBtq)
     <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border-l-4 border-green-700 border border-line flex justify-between items-center">
         <div>

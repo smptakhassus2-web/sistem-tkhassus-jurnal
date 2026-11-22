@@ -60,7 +60,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/btq/cetak', [AdminBtqController::class, 'cetak'])->name('admin.btq.cetak');
     });
 
-    // ---- Fitur untuk pegawai sekolah (guru_mapel, guru_tahfidz, pembina_btq, wali_kelas)
+    // ---- Fitur untuk pegawai sekolah (DIPERBAIKI: Menggunakan role asli dari database)
     Route::middleware('role:guru_mapel,guru_tahfidz,pembina_btq,wali_kelas')->group(function () {
         // Guru: ceklok & jurnal
         Route::get('/guru', [GuruController::class, 'index'])->name('guru.dashboard');
