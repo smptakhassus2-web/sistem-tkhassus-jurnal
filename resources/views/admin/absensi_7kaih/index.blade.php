@@ -139,4 +139,4 @@
         window.open(url, '_blank');
     }
     </script>
-@endsection
+@endsection //update 11.28 GMT +7

@@ -106,4 +106,4 @@ Route::middleware('auth')->group(function () {
         $crud('jadwal', AdminJadwalController::class, 'admin.jadwal');
         $crud('jadwal-piket', AdminJadwalPiketController::class, 'admin.jadwal_piket');
     });
-});
+}); // update fix role
