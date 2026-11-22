@@ -11,6 +11,7 @@ use App\Models\KelompokBtq;
 use App\Models\JadwalPiket;
 use App\Models\PesertaTahfidz;
 use App\Models\User;
+use App\Support\TugasPagi;
 use Carbon\Carbon;
 
 class AbsensiPagiController extends Controller
@@ -20,12 +21,10 @@ class AbsensiPagiController extends Controller
         $hariIni = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][Carbon::now()->dayOfWeek];
         $tanggalHariIni = Carbon::today()->format('Y-m-d');
 
-        $isPiket = JadwalPiket::where('hari', $hariIni)->where('guru_id', $user->id)->exists();
-        $isBtq = ($hariIni === 'Jumat') && KelompokBtq::where('pembina_id', $user->id)->exists();
-        $isTahfidz = in_array($hariIni, ['Rabu', 'Kamis', 'Jumat']) && str_contains($user->nama, 'Miftahul');
+        $boleh = TugasPagi::tipeBoleh($user, $hariIni);
 
         $tasks = [];
-        if ($isPiket) {
+        if (in_array('piket', $boleh, true)) {
             $tasks[] = [
                 'tipe' => 'piket',
                 'judul' => 'Absensi Kegiatan Pagi (Piket)',
@@ -33,7 +32,7 @@ class AbsensiPagiController extends Controller
                 'deskripsi' => 'Absen semua siswa reguler untuk kegiatan ' . $this->getNamaKegiatan($hariIni)
             ];
         }
-        if ($isBtq) {
+        if (in_array('btq', $boleh, true)) {
             $tasks[] = [
                 'tipe' => 'btq',
                 'judul' => 'Absensi Kelompok BTQ',
@@ -41,7 +40,7 @@ class AbsensiPagiController extends Controller
                 'deskripsi' => 'Absen siswa di kelompok BTQ Anda (07.20-08.00)'
             ];
         }
-        if ($isTahfidz) {
+        if (in_array('tahfidz', $boleh, true)) {
             $tasks[] = [
                 'tipe' => 'tahfidz',
                 'judul' => 'Absensi Program Tahfidz',
@@ -56,6 +55,9 @@ class AbsensiPagiController extends Controller
     public function form($tipe) {
         $user = auth()->user();
         $hariIni = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][Carbon::now()->dayOfWeek];
+
+        // KEAMANAN: hanya petugas yang bertugas hari ini yang boleh membuka formulir.
+        abort_unless(in_array($tipe, TugasPagi::tipeBoleh($user, $hariIni), true), 403, 'Anda tidak bertugas untuk absensi ini hari ini.');
         $tanggalHariIni = Carbon::today()->format('Y-m-d');
         $jenisKegiatan = $this->getNamaKegiatan($hariIni);
 
@@ -96,20 +98,39 @@ class AbsensiPagiController extends Controller
 
     public function store(Request $request) {
         $user = auth()->user();
-        $tipe = $request->input('tipe');
-        $tanggal = $request->input('tanggal');
         $hariIni = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][Carbon::now()->dayOfWeek];
-        $jenisKegiatan = $this->getNamaKegiatan($hariIni);
 
+        $request->validate([
+            'tipe' => 'required|in:' . implode(',', TugasPagi::TIPE),
+            'absensi' => 'required|array|min:1',
+            'absensi.*' => 'required|in:Hadir,Sakit,Izin,Alpha',
+        ]);
+
+        $tipe = $request->input('tipe');
+
+        // KEAMANAN: hanya petugas yang bertugas hari ini yang boleh menyimpan.
+        abort_unless(in_array($tipe, TugasPagi::tipeBoleh($user, $hariIni), true), 403, 'Anda tidak bertugas untuk absensi ini hari ini.');
+
+        // KEAMANAN: tanggal selalu tanggal hari ini menurut server (tidak diambil dari kiriman browser).
+        $tanggal = Carbon::today()->format('Y-m-d');
+
+        $jenisKegiatan = $this->getNamaKegiatan($hariIni);
         if ($tipe === 'btq') $jenisKegiatan = 'BTQ';
         if ($tipe === 'tahfidz') $jenisKegiatan = 'Tahfidz';
 
         $otoritas = $tipe === 'piket' ? 1 : ($tipe === 'tahfidz' ? 2 : 3);
 
+        // KEAMANAN: hanya siswa yang memang menjadi tanggung jawab petugas yang diproses.
+        $siswaBoleh = $this->getSiswaByTipe($tipe, $user, $hariIni)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
         $saved = 0;
         foreach ($request->absensi as $siswaId => $status) {
+            if (!in_array((int) $siswaId, $siswaBoleh, true)) {
+                continue;
+            }
+
             $siswa = Siswa::find($siswaId);
-            
+
             // Ambil rombel_id dengan aman
             $rombelId = null;
             if ($siswa) {

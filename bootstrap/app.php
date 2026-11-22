@@ -12,9 +12,19 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Mendaftarkan alias middleware 'admin.only' agar bisa dipakai di routes/web.php
+        // Alias middleware yang dipakai di routes/web.php
         $middleware->alias([
             'admin.only' => \App\Middleware\AdminOnlyMiddleware::class,
+            'role'       => \App\Http\Middleware\RoleMiddleware::class,
+        ]);
+
+        // Aplikasi berjalan di belakang Cloudflare Tunnel: percayai header proxy
+        // agar alamat IP pengunjung dan https terbaca benar.
+        $middleware->trustProxies(at: '*');
+
+        // Header keamanan untuk semua halaman web.
+        $middleware->web(append: [
+            \App\Http\Middleware\SecurityHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

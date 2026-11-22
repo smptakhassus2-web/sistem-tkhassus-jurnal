@@ -32,7 +32,7 @@ class AdminGuruController extends Controller
         $request->validate([
             'nama' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:6',
+            'password' => 'required|min:8',
             'role' => 'required|in:guru_mapel,admin,kepsek',
             'no_hp' => 'nullable|string|max:20',
             'jabatan' => 'nullable|string|max:100',
@@ -75,7 +75,7 @@ class AdminGuruController extends Controller
         $request->validate([
             'nama' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $id,
-            'password' => 'nullable|min:6', // Password opsional saat edit
+            'password' => 'nullable|min:8', // Password opsional saat edit (minimal 8 karakter)
             'role' => 'required|in:guru_mapel,admin,kepsek',
             'no_hp' => 'nullable|string|max:20',
             'jabatan' => 'nullable|string|max:100',

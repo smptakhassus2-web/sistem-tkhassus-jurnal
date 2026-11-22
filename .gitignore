@@ -28,3 +28,6 @@ Thumbs.db
 
 Field
 kode
+
+# Data pribadi siswa (tidak boleh diunggah)
+/database/data-pribadi/

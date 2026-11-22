@@ -1,131 +1,122 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AbsensiPagiController;
+use App\Http\Controllers\AdminAbsensi7KaihController;
+use App\Http\Controllers\AdminBtqController;
+use App\Http\Controllers\AdminDetailController;
+use App\Http\Controllers\AdminGuruController;
+use App\Http\Controllers\AdminJadwalController;
+use App\Http\Controllers\AdminJadwalPiketController;
+use App\Http\Controllers\AdminJurnalMengajarController;
+use App\Http\Controllers\AdminMapelController;
+use App\Http\Controllers\AdminRombelController;
+use App\Http\Controllers\AdminSiswaController;
+use App\Http\Controllers\AdminTahfidzController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\BtqController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuruController;
-use App\Http\Controllers\AdminDetailController;
 use App\Http\Controllers\TahfidzController;
+use App\Http\Controllers\WakaController;
+use App\Http\Controllers\WaliController;
+use App\Http\Controllers\WaliKelasController;
+use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () { return redirect('/login'); });
+/*
+|--------------------------------------------------------------------------
+| ATURAN AKSES (dibaca dari atas ke bawah)
+|--------------------------------------------------------------------------
+| Tanpa login        : hanya halaman login.
+| role:pemantau      : admin, kepsek, waka, waka_kesiswaan (rekap & monitoring)
+| role:staf          : semua pegawai sekolah (semua peran kecuali wali_murid)
+| role:wali_murid    : portal orang tua
+| admin.only         : hanya admin & kepsek (kelola data master)
+|
+| Aturan "milik siapa" (guru hanya boleh mengubah jurnalnya sendiri, dsb.)
+| dicek di dalam controller masing-masing.
+*/
+
+// ---------------------------------------------------------------- Umum
+Route::get('/', fn () => redirect('/login'));
 
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login']);
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
-Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth')->name('dashboard');
+// ------------------------------------------------- Wajib login (semua peran)
+Route::middleware('auth')->group(function () {
 
-// Rute Admin Detail & Catatan
-Route::get('/admin/detail/{ceklokId}', [AdminDetailController::class, 'show'])->middleware('auth');
-Route::post('/admin/catatan/{ceklokId}', [AdminDetailController::class, 'updateCatatan'])->middleware('auth');
+    // ---- Dashboard admin / kepala sekolah
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->middleware('role:admin,kepsek')
+        ->name('dashboard');
 
-// Rute Guru
-Route::get('/guru', [GuruController::class, 'index'])->middleware('auth')->name('guru.dashboard');
-Route::post('/guru/ceklok/{jadwalId}', [GuruController::class, 'ceklok'])->middleware('auth');
-Route::get('/guru/jurnal/{ceklokId}', [GuruController::class, 'jurnalForm'])->middleware('auth');
-Route::post('/guru/jurnal/{ceklokId}', [GuruController::class, 'storeJurnal'])->middleware('auth');
+    // ---- Monitoring Waka
+    Route::get('/waka', [WakaController::class, 'index'])
+        ->middleware('role:pemantau')
+        ->name('waka.dashboard');
 
-// Rute Tahfidz
-Route::get('/tahfidz', [TahfidzController::class, 'index'])->middleware('auth')->name('tahfidz.index');
-Route::post('/tahfidz', [TahfidzController::class, 'store'])->middleware('auth');
+    // ---- Rekap & laporan (hanya pemantau)
+    Route::middleware('role:pemantau')->group(function () {
+        Route::get('/admin/detail/{ceklokId}', [AdminDetailController::class, 'show']);
+        Route::post('/admin/catatan/{ceklokId}', [AdminDetailController::class, 'updateCatatan']);
 
-// Route Penilaian BTQ
-Route::get('/btq', [App\Http\Controllers\BtqController::class, 'index'])->middleware('auth')->name('btq.index');
-Route::post('/btq', [App\Http\Controllers\BtqController::class, 'store'])->middleware('auth');
-Route::get('/btq/cetak', [App\Http\Controllers\BtqController::class, 'cetak'])->middleware('auth')->name('btq.cetak');
+        Route::get('/admin/absensi-7kaih', [AdminAbsensi7KaihController::class, 'index'])->name('admin.absensi_7kaih.index');
+        Route::get('/admin/absensi-7kaih/cetak', [AdminAbsensi7KaihController::class, 'cetak'])->name('admin.absensi_7kaih.cetak');
 
-// Route Portal Wali Murid
-Route::get('/wali', [App\Http\Controllers\WaliController::class, 'index'])->middleware('auth')->name('wali.dashboard');
+        Route::get('/admin/jurnal-mengajar', [AdminJurnalMengajarController::class, 'index'])->name('admin.jurnal_mengajar.index');
+        Route::get('/admin/jurnal-mengajar/cetak', [AdminJurnalMengajarController::class, 'cetak'])->name('admin.jurnal_mengajar.cetak');
 
-// Route Absensi Pagi (7 KAIH, Tahfidz, BTQ)
-Route::get('/absensi-pagi', [App\Http\Controllers\AbsensiPagiController::class, 'index'])->middleware('auth')->name('absensi.pagi');
-Route::get('/absensi-pagi/form/{tipe}', [App\Http\Controllers\AbsensiPagiController::class, 'form'])->middleware('auth')->name('absensi.pagi.form');
-Route::post('/absensi-pagi/simpan', [App\Http\Controllers\AbsensiPagiController::class, 'store'])->middleware('auth')->name('absensi.pagi.store');
+        Route::get('/admin/tahfidz', [AdminTahfidzController::class, 'index'])->name('admin.tahfidz.index');
+        Route::get('/admin/tahfidz/cetak', [AdminTahfidzController::class, 'cetak'])->name('admin.tahfidz.cetak');
 
-// Route untuk Dashboard Wali Kelas
-Route::get('/wali-kelas', [App\Http\Controllers\WaliKelasController::class, 'index'])
-    ->name('wali_kelas.dashboard')
-    ->middleware('auth');
+        Route::get('/admin/btq', [AdminBtqController::class, 'index'])->name('admin.btq.index');
+        Route::get('/admin/btq/cetak', [AdminBtqController::class, 'cetak'])->name('admin.btq.cetak');
+    });
 
-// ========================================================================
-// 🔒 ROUTE CRUD ADMIN (HANYA ADMIN & KEPSEK)
-// Menggunakan middleware alias 'admin.only' yang sudah didaftarkan di bootstrap/app.php
-// ========================================================================
+    // ---- Fitur untuk pegawai sekolah (guru, wali kelas, piket, pembina)
+    Route::middleware('role:staf')->group(function () {
+        // Guru: ceklok & jurnal
+        Route::get('/guru', [GuruController::class, 'index'])->name('guru.dashboard');
+        Route::post('/guru/ceklok/{jadwalId}', [GuruController::class, 'ceklok']);
+        Route::get('/guru/jurnal/{ceklokId}', [GuruController::class, 'jurnalForm']);
+        Route::post('/guru/jurnal/{ceklokId}', [GuruController::class, 'storeJurnal']);
 
-// --- ROUTE MANAJEMEN GURU (ADMIN) ---
-Route::middleware('admin.only')->group(function () {
-    Route::get('/admin/guru', [App\Http\Controllers\AdminGuruController::class, 'index'])->name('admin.guru.index');
-    Route::get('/admin/guru/create', [App\Http\Controllers\AdminGuruController::class, 'create'])->name('admin.guru.create');
-    Route::post('/admin/guru', [App\Http\Controllers\AdminGuruController::class, 'store'])->name('admin.guru.store');
-    Route::get('/admin/guru/{id}/edit', [App\Http\Controllers\AdminGuruController::class, 'edit'])->name('admin.guru.edit');
-    Route::put('/admin/guru/{id}', [App\Http\Controllers\AdminGuruController::class, 'update'])->name('admin.guru.update');
-    Route::delete('/admin/guru/{id}', [App\Http\Controllers\AdminGuruController::class, 'destroy'])->name('admin.guru.destroy');
+        // Wali kelas
+        Route::get('/wali-kelas', [WaliKelasController::class, 'index'])->name('wali_kelas.dashboard');
+
+        // Absensi kegiatan pagi (piket / BTQ / tahfidz)
+        Route::get('/absensi-pagi', [AbsensiPagiController::class, 'index'])->name('absensi.pagi');
+        Route::get('/absensi-pagi/form/{tipe}', [AbsensiPagiController::class, 'form'])->name('absensi.pagi.form');
+        Route::post('/absensi-pagi/simpan', [AbsensiPagiController::class, 'store'])->name('absensi.pagi.store');
+
+        // Setoran Tahfidz
+        Route::get('/tahfidz', [TahfidzController::class, 'index'])->name('tahfidz.index');
+        Route::post('/tahfidz', [TahfidzController::class, 'store']);
+
+        // Penilaian BTQ (pembina dicek di controller)
+        Route::get('/btq', [BtqController::class, 'index'])->name('btq.index');
+        Route::post('/btq', [BtqController::class, 'store']);
+        Route::get('/btq/cetak', [BtqController::class, 'cetak'])->name('btq.cetak');
+    });
+
+    // ---- Portal wali murid
+    Route::get('/wali', [WaliController::class, 'index'])
+        ->middleware('role:wali_murid')
+        ->name('wali.dashboard');
+
+    // ---- Kelola data master (hanya admin & kepsek)
+    Route::middleware('admin.only')->prefix('admin')->group(function () {
+        $crud = fn (string $uri, string $controller, string $nama) => Route::resource($uri, $controller)
+            ->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])
+            ->parameters([$uri => 'id'])
+            ->names($nama);
+
+        $crud('guru', AdminGuruController::class, 'admin.guru');
+        $crud('siswa', AdminSiswaController::class, 'admin.siswa');
+        $crud('rombel', AdminRombelController::class, 'admin.rombel');
+        $crud('mapel', AdminMapelController::class, 'admin.mapel');
+        $crud('jadwal', AdminJadwalController::class, 'admin.jadwal');
+        $crud('jadwal-piket', AdminJadwalPiketController::class, 'admin.jadwal_piket');
+    });
 });
-
-// --- ROUTE MANAJEMEN SISWA (ADMIN) ---
-Route::middleware('admin.only')->group(function () {
-    Route::get('/admin/siswa', [App\Http\Controllers\AdminSiswaController::class, 'index'])->name('admin.siswa.index');
-    Route::get('/admin/siswa/create', [App\Http\Controllers\AdminSiswaController::class, 'create'])->name('admin.siswa.create');
-    Route::post('/admin/siswa', [App\Http\Controllers\AdminSiswaController::class, 'store'])->name('admin.siswa.store');
-    Route::get('/admin/siswa/{id}/edit', [App\Http\Controllers\AdminSiswaController::class, 'edit'])->name('admin.siswa.edit');
-    Route::put('/admin/siswa/{id}', [App\Http\Controllers\AdminSiswaController::class, 'update'])->name('admin.siswa.update');
-    Route::delete('/admin/siswa/{id}', [App\Http\Controllers\AdminSiswaController::class, 'destroy'])->name('admin.siswa.destroy');
-});
-
-// --- ROUTE MANAJEMEN KELAS / ROMBEL (ADMIN) ---
-Route::middleware('admin.only')->group(function () {
-    Route::get('/admin/rombel', [App\Http\Controllers\AdminRombelController::class, 'index'])->name('admin.rombel.index');
-    Route::get('/admin/rombel/create', [App\Http\Controllers\AdminRombelController::class, 'create'])->name('admin.rombel.create');
-    Route::post('/admin/rombel', [App\Http\Controllers\AdminRombelController::class, 'store'])->name('admin.rombel.store');
-    Route::get('/admin/rombel/{id}/edit', [App\Http\Controllers\AdminRombelController::class, 'edit'])->name('admin.rombel.edit');
-    Route::put('/admin/rombel/{id}', [App\Http\Controllers\AdminRombelController::class, 'update'])->name('admin.rombel.update');
-    Route::delete('/admin/rombel/{id}', [App\Http\Controllers\AdminRombelController::class, 'destroy'])->name('admin.rombel.destroy');
-});
-
-// --- ROUTE MANAJEMEN MATA PELAJARAN (ADMIN) ---
-Route::middleware('admin.only')->group(function () {
-    Route::get('/admin/mapel', [App\Http\Controllers\AdminMapelController::class, 'index'])->name('admin.mapel.index');
-    Route::get('/admin/mapel/create', [App\Http\Controllers\AdminMapelController::class, 'create'])->name('admin.mapel.create');
-    Route::post('/admin/mapel', [App\Http\Controllers\AdminMapelController::class, 'store'])->name('admin.mapel.store');
-    Route::get('/admin/mapel/{id}/edit', [App\Http\Controllers\AdminMapelController::class, 'edit'])->name('admin.mapel.edit');
-    Route::put('/admin/mapel/{id}', [App\Http\Controllers\AdminMapelController::class, 'update'])->name('admin.mapel.update');
-    Route::delete('/admin/mapel/{id}', [App\Http\Controllers\AdminMapelController::class, 'destroy'])->name('admin.mapel.destroy');
-});
-
-// --- ROUTE MANAJEMEN JADWAL PELAJARAN (ADMIN) ---
-Route::middleware('admin.only')->group(function () {
-    Route::get('/admin/jadwal', [App\Http\Controllers\AdminJadwalController::class, 'index'])->name('admin.jadwal.index');
-    Route::get('/admin/jadwal/create', [App\Http\Controllers\AdminJadwalController::class, 'create'])->name('admin.jadwal.create');
-    Route::post('/admin/jadwal', [App\Http\Controllers\AdminJadwalController::class, 'store'])->name('admin.jadwal.store');
-    Route::get('/admin/jadwal/{id}/edit', [App\Http\Controllers\AdminJadwalController::class, 'edit'])->name('admin.jadwal.edit');
-    Route::put('/admin/jadwal/{id}', [App\Http\Controllers\AdminJadwalController::class, 'update'])->name('admin.jadwal.update');
-    Route::delete('/admin/jadwal/{id}', [App\Http\Controllers\AdminJadwalController::class, 'destroy'])->name('admin.jadwal.destroy');
-});
-
-// --- ROUTE MANAJEMEN JADWAL PIKET (ADMIN) ---
-Route::middleware('admin.only')->group(function () {
-    Route::get('/admin/jadwal-piket', [App\Http\Controllers\AdminJadwalPiketController::class, 'index'])->name('admin.jadwal_piket.index');
-    Route::get('/admin/jadwal-piket/create', [App\Http\Controllers\AdminJadwalPiketController::class, 'create'])->name('admin.jadwal_piket.create');
-    Route::post('/admin/jadwal-piket', [App\Http\Controllers\AdminJadwalPiketController::class, 'store'])->name('admin.jadwal_piket.store');
-    Route::get('/admin/jadwal-piket/{id}/edit', [App\Http\Controllers\AdminJadwalPiketController::class, 'edit'])->name('admin.jadwal_piket.edit');
-    Route::put('/admin/jadwal-piket/{id}', [App\Http\Controllers\AdminJadwalPiketController::class, 'update'])->name('admin.jadwal_piket.update');
-    Route::delete('/admin/jadwal-piket/{id}', [App\Http\Controllers\AdminJadwalPiketController::class, 'destroy'])->name('admin.jadwal_piket.destroy');
-});
-
-// --- ROUTE REKAP (ADMIN & WAKA BISA AKSES) ---
-Route::get('/admin/absensi-7kaih', [App\Http\Controllers\AdminAbsensi7KaihController::class, 'index'])->name('admin.absensi_7kaih.index');
-Route::get('/admin/absensi-7kaih/cetak', [App\Http\Controllers\AdminAbsensi7KaihController::class, 'cetak'])->name('admin.absensi_7kaih.cetak'); // 🔴 BARIS BARU
-
-Route::get('/admin/jurnal-mengajar', [App\Http\Controllers\AdminJurnalMengajarController::class, 'index'])->name('admin.jurnal_mengajar.index');
-Route::get('/admin/jurnal-mengajar/cetak', [App\Http\Controllers\AdminJurnalMengajarController::class, 'cetak'])->name('admin.jurnal_mengajar.cetak');
-
-Route::get('/admin/tahfidz', [App\Http\Controllers\AdminTahfidzController::class, 'index'])->name('admin.tahfidz.index');
-Route::get('/admin/tahfidz/cetak', [App\Http\Controllers\AdminTahfidzController::class, 'cetak'])->name('admin.tahfidz.cetak');
-
-Route::get('/admin/btq', [App\Http\Controllers\AdminBtqController::class, 'index'])->name('admin.btq.index');
-Route::get('/admin/btq/cetak', [App\Http\Controllers\AdminBtqController::class, 'cetak'])->name('admin.btq.cetak');
-
-// --- ROUTE DASHBOARD WAKA (MONITORING) ---
-Route::get('/waka', [App\Http\Controllers\WakaController::class, 'index'])
-    ->name('waka.dashboard')
-    ->middleware('auth');

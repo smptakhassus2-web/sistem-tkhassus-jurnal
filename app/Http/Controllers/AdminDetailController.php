@@ -15,7 +15,7 @@ class AdminDetailController extends Controller
     }
 
     public function updateCatatan(Request $request, $ceklokId) {
-        $request->validate(['catatan' => 'required|string']);
+        $request->validate(['catatan' => 'required|string|max:1000']);
         $ceklok = Ceklok::findOrFail($ceklokId);
         $ceklok->catatan_admin = $request->catatan;
         $ceklok->save();

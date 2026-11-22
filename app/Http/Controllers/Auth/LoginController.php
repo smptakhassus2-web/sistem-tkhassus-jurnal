@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use App\Models\Rombel;
 
 class LoginController extends Controller
@@ -19,7 +21,18 @@ class LoginController extends Controller
             'password' => ['required'],
         ]);
 
+        // KEAMANAN: batasi percobaan login (5 kali per menit untuk kombinasi email + alamat IP).
+        $kunci = Str::lower($credentials['email']) . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($kunci, 5)) {
+            $detik = RateLimiter::availableIn($kunci);
+            return back()
+                ->withErrors(['email' => "Terlalu banyak percobaan masuk. Silakan coba lagi dalam {$detik} detik."])
+                ->onlyInput('email');
+        }
+
         if (Auth::attempt($credentials)) {
+            RateLimiter::clear($kunci);
             $request->session()->regenerate();
             $user = Auth::user();
 
@@ -47,7 +60,9 @@ class LoginController extends Controller
             return redirect('/guru');
         }
 
-        return back()->withErrors(['email' => 'Email atau password salah.'])->withInput();
+        RateLimiter::hit($kunci, 60);
+
+        return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
     }
 
     public function logout(Request $request) {

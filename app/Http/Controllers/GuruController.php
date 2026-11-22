@@ -51,18 +51,26 @@ class GuruController extends Controller
     public function ceklok(Request $request, $jadwalId) {
         $user = auth()->user();
         $tanggalHariIni = Carbon::today()->format('Y-m-d');
-        $sudahCeklok = Ceklok::where('jadwal_id', $jadwalId)->where('guru_id', $user->id)->whereDate('tanggal', $tanggalHariIni)->exists();
+        $hariIni = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][Carbon::now()->dayOfWeek];
+
+        $jadwal = Jadwal::findOrFail($jadwalId);
+
+        // KEAMANAN: hanya boleh ceklok untuk jadwal milik sendiri dan pada hari jadwalnya.
+        abort_unless((int) $jadwal->guru_id === (int) $user->id, 403, 'Ini bukan jadwal Anda.');
+        abort_unless($jadwal->hari === $hariIni, 403, 'Ceklok hanya bisa dilakukan pada hari jadwal berlangsung.');
+
+        $sudahCeklok = Ceklok::where('jadwal_id', $jadwal->id)->where('guru_id', $user->id)->whereDate('tanggal', $tanggalHariIni)->exists();
 
         if (!$sudahCeklok) {
-            $jadwal = Jadwal::find($jadwalId);
             $status = (Carbon::now()->format('H:i:s') > $jadwal->waktu_mulai) ? 'terlambat' : 'hadir';
-            Ceklok::create(['jadwal_id' => $jadwalId, 'guru_id' => $user->id, 'tanggal' => $tanggalHariIni, 'waktu_mulai' => Carbon::now(), 'status' => $status, 'tipe' => 'kbm']);
+            Ceklok::create(['jadwal_id' => $jadwal->id, 'guru_id' => $user->id, 'tanggal' => $tanggalHariIni, 'waktu_mulai' => Carbon::now(), 'status' => $status, 'tipe' => 'kbm']);
         }
         return redirect()->back()->with('success', 'Alhamdulillah, Kelas dimulai!');
     }
 
     public function jurnalForm($ceklokId) {
         $ceklok = Ceklok::with(['jadwal.mapel', 'jadwal.rombel'])->findOrFail($ceklokId);
+        $this->pastikanMilikSendiri($ceklok);
         $rombelId = $ceklok->jadwal->rombel_id;
         $tanggalHariIni = Carbon::today()->format('Y-m-d');
         $hariIni = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][Carbon::now()->dayOfWeek];
@@ -119,20 +127,44 @@ class GuruController extends Controller
     }
 
     public function storeJurnal(Request $request, $ceklokId) {
-        $request->validate(['materi' => 'required|string', 'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:5120']);
+        $ceklok = Ceklok::with('jadwal')->findOrFail($ceklokId);
+        $this->pastikanMilikSendiri($ceklok);
+
+        $request->validate([
+            'materi' => 'required|string|max:5000',
+            'metode' => 'nullable|string|max:255',
+            'kendala' => 'nullable|string|max:1000',
+            'lokasi_gps' => ['nullable', 'string', 'max:60', 'regex:/^-?\d{1,3}(\.\d+)?,\s?-?\d{1,3}(\.\d+)?$/'],
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:5120',
+            'absensi' => 'nullable|array',
+            'absensi.*.status' => 'required_with:absensi|in:H,S,I,A',
+            'absensi.*.keterangan' => 'nullable|string|max:255',
+        ]);
+
         $path = $request->hasFile('foto') ? $request->file('foto')->store('jurnal_foto', 'public') : null;
-        
+
         $jurnalData = ['materi' => $request->materi, 'metode' => $request->metode, 'kendala' => $request->kendala, 'lokasi_gps' => $request->lokasi_gps];
         if ($path) $jurnalData['lampiran_url'] = $path;
-        
-        JurnalMengajar::updateOrCreate(['ceklok_id' => $ceklokId], $jurnalData);
+
+        JurnalMengajar::updateOrCreate(['ceklok_id' => $ceklok->id], $jurnalData);
 
         if ($request->has('absensi')) {
+            // KEAMANAN: hanya siswa yang memang terdaftar di kelas jadwal ini yang diproses.
+            $siswaKelasIds = RombelSiswa::where('rombel_id', $ceklok->jadwal->rombel_id)->pluck('siswa_id')->all();
+
             foreach ($request->absensi as $siswaId => $data) {
-                AbsensiSiswa::updateOrCreate(['ceklok_id' => $ceklokId, 'siswa_id' => $siswaId], ['status' => $data['status'], 'keterangan' => $data['keterangan'] ?? null]);
+                if (!in_array((int) $siswaId, $siswaKelasIds, true)) {
+                    continue;
+                }
+                AbsensiSiswa::updateOrCreate(['ceklok_id' => $ceklok->id, 'siswa_id' => $siswaId], ['status' => $data['status'], 'keterangan' => $data['keterangan'] ?? null]);
             }
         }
         return redirect('/guru')->with('success', 'Alhamdulillah, Jurnal, Absensi, dan Lokasi berhasil disimpan!');
+    }
+
+    // KEAMANAN: jurnal & absensi hanya boleh dibuka/diubah oleh guru pemilik ceklok.
+    private function pastikanMilikSendiri(Ceklok $ceklok): void {
+        abort_unless((int) $ceklok->guru_id === (int) auth()->id(), 403, 'Jurnal ini bukan milik Anda.');
     }
 
     // 🔴 HELPER: Tentukan kegiatan wajib per hari & status Tahfidz 🔴

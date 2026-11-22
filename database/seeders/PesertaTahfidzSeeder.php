@@ -11,28 +11,12 @@ class PesertaTahfidzSeeder extends Seeder
     public function run(): void
     {
         // Daftar 20 Peserta Program Tahfidz sesuai data Bapak
-        $daftarPeserta = [
-            'NAJIB TAUFIQUR ROHMAN',
-            'MUHAMAD ARSYAD ALBANJARI',
-            'MUHAMMAD NADIF ADICANDRA',
-            'QURROTUL AMIRA',
-            'FITRIA SILVI AZZAHRA',
-            'ARUNA ASYA ANGGRAENI',
-            'CAHYA LUTFI SARI',
-            'NUR MUHAMMAD AUFA ALFARUQ',
-            'KURNIA SEPTIANI',
-            'KHUSNA FATIMATUN NISA',
-            'MUHAMMAD MAVAIL MU\'AFA',
-            'CALLYSTA DEANA ALFAN',
-            'NIDAUL HUSNA',
-            'SEPTI SAFITRI',
-            'SEPTIYANA TADZKIROH',
-            'ZUKHROTUL LAELY',
-            'FATIKHATUS SOLIKHAH',
-            'ADELIA RISKA SARI',
-            'AYU SETYA NINGRUM',
-            'AISYA AZZAHRA',
-        ];
+        $berkas = database_path('data-pribadi/peserta_tahfidz.php');
+        if (! file_exists($berkas)) {
+            $this->command->warn('Berkas peserta tahfidz tidak ditemukan: database/data-pribadi/peserta_tahfidz.php. Seeder dilewati.');
+            return;
+        }
+        $daftarPeserta = require $berkas;
 
         $berhasil = 0;
         $gagal = 0;
