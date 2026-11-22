@@ -22,20 +22,6 @@ use App\Http\Controllers\WaliController;
 use App\Http\Controllers\WaliKelasController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| ATURAN AKSES (dibaca dari atas ke bawah)
-|--------------------------------------------------------------------------
-| Tanpa login        : hanya halaman login.
-| role:pemantau      : admin, kepsek, waka, waka_kesiswaan (rekap & monitoring)
-| role:staf          : semua pegawai sekolah (semua peran kecuali wali_murid)
-| role:wali_murid    : portal orang tua
-| admin.only         : hanya admin & kepsek (kelola data master)
-|
-| Aturan "milik siapa" (guru hanya boleh mengubah jurnalnya sendiri, dsb.)
-| dicek di dalam controller masing-masing.
-*/
-
 // ---------------------------------------------------------------- Umum
 Route::get('/', fn () => redirect('/login'));
 
@@ -56,7 +42,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:pemantau')
         ->name('waka.dashboard');
 
-    // ---- Rekap & laporan (hanya pemantau)
+    // ---- Rekap & laporan (hanya pemantau: admin, kepsek, waka, waka_kesiswaan)
     Route::middleware('role:pemantau')->group(function () {
         Route::get('/admin/detail/{ceklokId}', [AdminDetailController::class, 'show']);
         Route::post('/admin/catatan/{ceklokId}', [AdminDetailController::class, 'updateCatatan']);
@@ -74,8 +60,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/btq/cetak', [AdminBtqController::class, 'cetak'])->name('admin.btq.cetak');
     });
 
-    // ---- Fitur untuk pegawai sekolah (guru, wali kelas, piket, pembina)
-    Route::middleware('role:staf')->group(function () {
+    // ---- Fitur untuk pegawai sekolah (guru_mapel, guru_tahfidz, pembina_btq, wali_kelas)
+    Route::middleware('role:guru_mapel,guru_tahfidz,pembina_btq,wali_kelas')->group(function () {
         // Guru: ceklok & jurnal
         Route::get('/guru', [GuruController::class, 'index'])->name('guru.dashboard');
         Route::post('/guru/ceklok/{jadwalId}', [GuruController::class, 'ceklok']);
@@ -84,6 +70,7 @@ Route::middleware('auth')->group(function () {
 
         // Wali kelas
         Route::get('/wali-kelas', [WaliKelasController::class, 'index'])->name('wali_kelas.dashboard');
+        Route::post('/wali-kelas/catatan', [WaliKelasController::class, 'storeCatatan'])->name('wali_kelas.catatan.store');
 
         // Absensi kegiatan pagi (piket / BTQ / tahfidz)
         Route::get('/absensi-pagi', [AbsensiPagiController::class, 'index'])->name('absensi.pagi');

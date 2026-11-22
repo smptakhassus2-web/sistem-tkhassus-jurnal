@@ -6,7 +6,8 @@ use Illuminate\Http\Request;
 use App\Models\Absensi7Kaih;
 use App\Models\Tahfidz;
 use App\Models\PenilaianBtq;
-use App\Models\JurnalMengajar; // 🔴 BARU: Memanggil model Jurnal Mengajar
+use App\Models\JurnalMengajar;
+use App\Models\CatatanWaliKelas; // 🔴 BARU: Memanggil model Catatan Wali Kelas
 use Carbon\Carbon;
 
 class WaliController extends Controller
@@ -30,7 +31,8 @@ class WaliController extends Controller
                 'absensiBulanIni' => ['H' => 0, 'S' => 0, 'I' => 0, 'A' => 0],
                 'tahfidzTerbaru' => collect(),
                 'btqTerbaru' => collect(),
-                'jurnalHariIni' => collect() // 🔴 BARU: Tambahkan agar view tidak error
+                'jurnalHariIni' => collect(),
+                'catatanTerbaru' => null // 🔴 BARU
             ]);
         }
 
@@ -65,15 +67,11 @@ class WaliController extends Controller
             ->limit(5)
             ->get();
 
-        // 6. 🔴 BARU: Ambil Jurnal Mengajar Hari Ini (berdasarkan rombel anak)
+        // 6. Ambil Jurnal Mengajar Hari Ini
         $rombelId = $anak->rombels->first()->id ?? null;
-        
         $jurnalHariIni = collect();
         if ($rombelId) {
-            $jurnalHariIni = JurnalMengajar::with([
-                'ceklok.guru',
-                'ceklok.jadwal.mapel'
-            ])
+            $jurnalHariIni = JurnalMengajar::with(['ceklok.guru', 'ceklok.jadwal.mapel'])
             ->whereHas('ceklok', function($q) use ($hariIni, $rombelId) {
                 $q->whereDate('tanggal', $hariIni)
                   ->whereHas('jadwal', function($q2) use ($rombelId) {
@@ -84,13 +82,20 @@ class WaliController extends Controller
             ->get();
         }
 
-        // 7. Kirim variabel ke view (ditambah 'jurnalHariIni')
+        // 7. 🔴 BARU: Ambil Catatan Wali Kelas Terbaru
+        $catatanTerbaru = CatatanWaliKelas::where('siswa_id', $anak->id)
+            ->with('guru')
+            ->orderBy('tanggal', 'desc')
+            ->first();
+
+        // 8. Kirim variabel ke view
         return view('wali.dashboard', compact(
             'anak', 
             'absensiBulanIni', 
             'tahfidzTerbaru', 
             'btqTerbaru',
-            'jurnalHariIni' // 🔴 BARU
+            'jurnalHariIni',
+            'catatanTerbaru' // 🔴 BARU
         ));
     }
 }

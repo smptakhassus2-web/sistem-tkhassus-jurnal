@@ -1,4 +1,5 @@
-@extends('layouts.admin')
+@php $layout = in_array(auth()->user()->role ?? '', ['admin', 'kepsek']) ? 'admin' : 'pemantau'; @endphp
+@extends('layouts.' . $layout)
 
 @section('title', 'Jurnal BTQ - Admin')
 

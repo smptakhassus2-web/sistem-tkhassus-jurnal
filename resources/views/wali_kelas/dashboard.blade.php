@@ -1,206 +1,229 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Wali Kelas - SMP Takhassus 2</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Karla:wght@400;500;700;800&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = { theme: { extend: { colors: { 'green-900': '#0a3a20', 'green-800': '#0d4a29', 'green-700': '#106b33', 'green-050': '#eef6ee', 'gold-500': '#c99a2c', 'gold-400': '#e3b944', 'paper': '#faf6ec', 'paper-dim': '#f2ecdc', 'ink-900': '#1c2117', 'ink-700': '#3c4536', 'ink-500': '#6b7362', 'line': '#dcd3ba', }, fontFamily: { 'serif': ['Fraunces', 'serif'], 'sans': ['Karla', 'sans-serif'] } } } }
-    </script>
-    <style>body { font-family: 'Karla', sans-serif; background-color: #faf6ec; } .font-heading { font-family: 'Fraunces', serif; }</style>
-</head>
-<body>
-    <nav class="bg-green-900 text-paper shadow-lg border-b-2 border-gold-500">
-        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <div>
-                <h1 class="text-lg font-heading font-semibold">DASHBOARD WALI KELAS & GURU</h1>
-                <p class="text-xs text-gold-400 font-heading italic">SMP Takhassus Al-Qur'an 2</p>
-            </div>
-            <div class="flex items-center space-x-4">
-                <div class="text-right hidden md:block">
-                    <p class="text-sm font-bold">{{ $user->nama }}</p>
-                    <p class="text-xs text-gold-400">Wali Kelas {{ $rombel->kode }}</p>
-                </div>
-                <form method="POST" action="/logout">
-                    @csrf
-                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-sm text-sm font-bold transition">Keluar</button>
-                </form>
-            </div>
-        </div>
-    </nav>
+@extends('layouts.staf')
 
-    <div class="container mx-auto p-6 max-w-6xl space-y-6">
-        
-        <div class="bg-paper rounded-sm shadow-md p-6 border-l-4 border-gold-500 border border-line">
-            <h2 class="text-2xl font-heading font-semibold text-ink-900">Selamat Pagi, {{ $user->nama }}!</h2>
-            <p class="text-ink-500 text-sm mt-1">{{ \Carbon\Carbon::now()->locale('id')->isoFormat('dddd, D MMMM YYYY') }} • Monitoring Kelas {{ $rombel->kode }}</p>
-        </div>
+@section('title', 'Dashboard Wali Kelas')
 
-        {{-- BAGIAN 1: TUGAS PRIBADI GURU --}}
-        @if(count($tasks) > 0)
-        <div class="bg-paper rounded-sm shadow-md p-6 border border-line">
-            <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">🌅 Tugas Pribadi Saya (Absensi Pagi)</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                @foreach($tasks as $task)
-                <a href="{{ $task['url'] }}" class="bg-gold-500 hover:bg-gold-400 text-green-900 p-4 rounded-sm shadow transition flex items-center justify-between border border-gold-600">
-                    <div>
-                        <div class="text-2xl mb-1">{{ $task['icon'] }}</div>
-                        <div class="font-bold text-sm">{{ $task['judul'] }}</div>
-                    </div>
-                    <div class="text-xl">→</div>
-                </a>
-                @endforeach
-            </div>
-        </div>
-        @endif
+@section('content')
+    {{-- HEADER --}}
+    <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border-l-4 border-gold-500 border border-line">
+        <h2 class="text-2xl font-heading font-semibold text-ink-900">Selamat Pagi, {{ $user->nama }}!</h2>
+        <p class="text-ink-500 text-sm mt-1">Wali Kelas: <strong>{{ $rombel->kode }}</strong> • Hari: {{ $hariIni }}, {{ \Carbon\Carbon::parse($tanggalHariIni)->isoFormat('D MMMM Y') }}</p>
+    </div>
 
-        {{-- BAGIAN 2: REKAP ABSENSI KELAS --}}
-        @if($rekapAbsensi->isNotEmpty())
-        <div class="bg-red-50 border-l-4 border-red-500 rounded-sm shadow-md p-6 border border-red-200">
-            <h3 class="text-lg font-heading font-bold text-red-900 mb-3">⚠️ Perhatian: {{ $rekapAbsensi->count() }} Siswa Kelas {{ $rombel->kode }} Tidak Hadir</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                @foreach($rekapAbsensi as $absen)
-                    <div class="bg-white p-3 rounded-sm border border-red-200 flex justify-between items-center">
-                        <div>
-                            <p class="font-bold text-ink-900 text-sm">{{ $absen->siswa->nama }}</p>
-                            <p class="text-xs text-ink-500">{{ $absen->jenis_kegiatan }}</p>
-                        </div>
-                        <span class="text-xs font-bold px-2 py-1 rounded-sm {{ $absen->status === 'Alpha' ? 'bg-red-200 text-red-800' : ($absen->status === 'Sakit' ? 'bg-yellow-200 text-yellow-800' : 'bg-blue-200 text-blue-800') }}">{{ $absen->status }}</span>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-        @else
-        <div class="bg-green-050 border-l-4 border-green-700 rounded-sm shadow-md p-4 border border-green-200">
-            <div class="flex items-center space-x-3">
-                <div class="text-2xl">✅</div>
-                <div>
-                    <h3 class="font-heading font-bold text-green-900">Alhamdulillah, Semua Siswa Kelas {{ $rombel->kode }} Hadir Hari Ini!</h3>
-                </div>
-            </div>
-        </div>
-        @endif
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            <div class="lg:col-span-2 space-y-6">
-                
-                {{-- Jadwal Mengajar Pribadi --}}
-                <div class="bg-paper rounded-sm shadow-md overflow-hidden border border-line">
-                    <div class="bg-green-900 text-paper px-6 py-4">
-                        <h3 class="text-lg font-heading font-semibold">📚 Jadwal Mengajar Saya Hari Ini</h3>
-                    </div>
-                    <div class="p-6">
-                        @if($jadwalPribadi->isNotEmpty())
-                            <div class="space-y-3">
-                                @foreach($jadwalPribadi as $jadwal)
-                                    @php $ceklok = $jadwal->cekloks->first(); @endphp
-                                    <div class="flex items-center justify-between p-4 rounded-sm border bg-paper-dim border-line">
-                                        <div class="flex items-center space-x-4">
-                                            <div class="text-center w-12">
-                                                <div class="text-xs text-ink-500">Jam ke</div>
-                                                <div class="text-xl font-bold text-ink-900 font-heading">{{ $jadwal->jam_ke }}</div>
-                                            </div>
-                                            <div>
-                                                <h4 class="font-bold text-ink-900">{{ $jadwal->mapel->nama ?? 'Kokurikuler' }}</h4>
-                                                <p class="text-sm text-ink-500">Kelas {{ $jadwal->rombel->kode ?? '-' }} • {{ substr($jadwal->waktu_mulai, 0, 5) }}</p>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            @if($ceklok)
-                                                <a href="/guru/jurnal/{{ $ceklok->id }}" class="bg-green-700 hover:bg-green-800 text-paper text-xs px-4 py-2 rounded-sm font-bold transition">📝 Lanjutkan Jurnal</a>
-                                            @else
-                                                <form method="POST" action="/guru/ceklok/{{ $jadwal->id }}">
-                                                    @csrf
-                                                    <button type="submit" class="bg-gold-500 hover:bg-gold-400 text-green-900 text-xs px-4 py-2 rounded-sm font-bold transition">▶️ Mulai Kelas</button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @else
-                            <div class="text-center py-8 text-ink-500">
-                                <div class="text-4xl mb-2">☕</div>
-                                <p>Tidak ada jadwal mengajar pribadi hari ini.</p>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
-                {{-- Monitoring Jadwal Kelas --}}
-                <div class="bg-paper rounded-sm shadow-md overflow-hidden border border-line">
-                    <div class="bg-paper-dim px-6 py-4 border-b-2 border-gold-500">
-                        <h3 class="text-lg font-heading font-semibold text-ink-900">👀 Monitoring Guru di Kelas {{ $rombel->kode }}</h3>
-                    </div>
-                    <div class="p-6">
-                        @if($jadwalKelas->isNotEmpty())
-                            <div class="space-y-3">
-                                @foreach($jadwalKelas as $jadwal)
-                                    @php 
-                                        $sudahMulai = $jadwal->cekloks->isNotEmpty(); 
-                                        
-                                        // 🔴 PERBAIKAN KHUSUS JAM KE-0 (KOKURIKULER 7 KAIH) SESUAI EXCEL 🔴
-                                        if ($jadwal->jam_ke == 0) {
-                                            $namaKegiatan = match($hariIni) {
-                                                'Senin' => 'Kokurikuler (7 KAIH) + Upacara',
-                                                'Selasa' => 'Kokurikuler (7 KAIH): Apel Pagi + Sholat Dhuha',
-                                                'Rabu' => 'Kokurikuler (7 KAIH): Senam + Litnum',
-                                                'Kamis' => 'Kokurikuler (7 KAIH): Apel Pagi + Sholat Dhuha + Kamis Bersih',
-                                                'Jumat' => 'Kokurikuler (7 KAIH): Ziarah + BTQ',
-                                                'Sabtu' => 'Kokurikuler (7 KAIH): Apel Pagi + Sholat Dhuha',
-                                                default => 'Kokurikuler 7 KAIH'
-                                            };
-                                            $namaGuru = 'Guru Piket / Wali Kelas';
-                                        } else {
-                                            $namaKegiatan = $jadwal->mapel->nama ?? 'Kokurikuler';
-                                            $namaGuru = $jadwal->guru->nama ?? '-';
-                                        }
-                                    @endphp
-                                    
-                                    <div class="flex items-center justify-between p-4 rounded-sm border {{ $sudahMulai ? 'bg-green-050 border-green-700' : 'bg-white border-line' }}">
-                                        <div>
-                                            <h4 class="font-bold text-ink-900">{{ $namaKegiatan }}</h4>
-                                            <p class="text-sm text-ink-500">{{ $namaGuru }} • Jam ke {{ $jadwal->jam_ke }}</p>
-                                        </div>
-                                        <div>
-                                            @if($sudahMulai)
-                                                <span class="bg-green-700 text-paper text-xs px-3 py-1 rounded-sm font-bold">✅ Sudah Mengajar</span>
-                                            @else
-                                                <span class="bg-gold-500 text-green-900 text-xs px-3 py-1 rounded-sm font-bold">⏳ Belum Mulai</span>
-                                            @endif
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @else
-                            <p class="text-center text-ink-500">Tidak ada jadwal di kelas ini hari ini.</p>
-                        @endif
-                    </div>
-                </div>
-
-            </div>
-
-            {{-- Daftar Siswa --}}
-            <div class="bg-paper rounded-sm shadow-md overflow-hidden border border-line h-fit">
-                <div class="bg-paper-dim px-6 py-4 border-b-2 border-gold-500">
-                    <h3 class="text-lg font-heading font-semibold text-ink-900">👥 Daftar Siswa ({{ $siswaList->count() }})</h3>
-                </div>
-                <div class="p-4 max-h-[800px] overflow-y-auto">
-                    <ul class="space-y-2">
-                        @foreach($siswaList as $index => $item)
-                            <li class="flex items-center space-x-3 p-2 rounded-sm hover:bg-green-050 transition border-b border-line last:border-0">
-                                <span class="text-xs text-ink-500 w-6 font-bold">{{ $index + 1 }}.</span>
-                                <p class="text-sm font-bold text-ink-900 flex-1">{{ $item->siswa->nama ?? '-' }}</p>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            </div>
-
+    {{-- TUGAS PRIBADI (ABSENSI PAGI) --}}
+    @if(count($tasks) > 0)
+    <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border border-line">
+        <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">🌅 Tugas Pribadi Saya (Absensi Pagi)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            @foreach($tasks as $task)
+            <a href="{{ $task['url'] }}" class="bg-green-050 hover:bg-green-100 border border-green-700 p-4 rounded-sm transition flex items-center gap-3">
+                <span class="text-2xl">{{ $task['icon'] }}</span>
+                <span class="font-bold text-green-900 text-sm">{{ $task['judul'] }}</span>
+            </a>
+            @endforeach
         </div>
     </div>
-</body>
-</html>
+    @endif
+
+    {{-- MONITORING ABSENSI KELAS --}}
+    <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border border-line">
+        <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">📊 Monitoring Absensi Kelas Hari Ini</h3>
+        @if($rekapAbsensi->count() > 0)
+            <div class="bg-red-50 border-l-4 border-red-600 p-4 rounded-sm mb-4">
+                <p class="font-bold text-red-800">⚠️ Perhatian: {{ $rekapAbsensi->count() }} Siswa Kelas {{ $rombel->kode }} Tidak Hadir</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-paper-dim text-ink-700 border-b border-line">
+                        <tr>
+                            <th class="p-3">Nama Siswa</th>
+                            <th class="p-3">Kegiatan</th>
+                            <th class="p-3">Status</th>
+                            <th class="p-3">Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line">
+                        @foreach($rekapAbsensi as $absen)
+                        <tr>
+                            <td class="p-3 font-bold text-ink-900">{{ $absen->siswa->nama }}</td>
+                            <td class="p-3">{{ str_replace('_', ' ', $absen->jenis_kegiatan) }}</td>
+                            <td class="p-3">
+                                <span class="px-2 py-1 rounded-sm text-xs font-bold border {{ $absen->status == 'Sakit' ? 'bg-yellow-100 text-yellow-800 border-yellow-600' : ($absen->status == 'Izin' ? 'bg-blue-100 text-blue-800 border-blue-600' : 'bg-red-100 text-red-800 border-red-600') }}">
+                                    {{ $absen->status }}
+                                </span>
+                            </td>
+                            <td class="p-3 text-ink-500 italic">{{ $absen->keterangan ?? '-' }}</td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @else
+            <div class="bg-green-050 border-l-4 border-green-700 p-4 rounded-sm">
+                <p class="font-bold text-green-900">✅ Alhamdulillah, Semua Siswa Kelas {{ $rombel->kode }} Hadir Hari Ini!</p>
+            </div>
+        @endif
+    </div>
+
+    {{-- 🔴 BARU: FORM INPUT CATATAN WALI KELAS --}}
+    <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border border-line">
+        <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2 flex items-center gap-2">
+            ✍️ Tulis Catatan untuk Wali Murid
+        </h3>
+        
+        @if (session('success'))
+            <div class="bg-green-050 border-l-4 border-green-700 text-green-900 p-3 mb-4 rounded-sm text-sm font-bold flex items-center gap-2">
+                <span>✅</span> {{ session('success') }}
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('wali_kelas.catatan.store') }}" class="space-y-4">
+            @csrf
+            <div>
+                <label class="block text-ink-900 text-sm font-bold mb-2">Pilih Siswa</label>
+                <select name="siswa_id" class="w-full px-4 py-2 border border-line bg-white rounded-sm focus:ring-2 focus:ring-green-700 focus:border-green-700 outline-none transition" required>
+                    <option value="">-- Pilih Nama Siswa --</option>
+                    @foreach($siswaList as $siswa)
+                        <option value="{{ $siswa->siswa_id }}">{{ $siswa->siswa->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-ink-900 text-sm font-bold mb-2">Isi Catatan (Maksimal 1000 karakter)</label>
+                <textarea name="isi_catatan" rows="4" maxlength="1000" 
+                    class="w-full px-4 py-2 border border-line bg-white rounded-sm outline-none focus:ring-2 focus:ring-green-700 focus:border-green-700 transition resize-none" 
+                    placeholder="Contoh: Ananda hari ini sangat aktif di kelas, pertahankan prestasinya. Atau: Mohon perhatian orang tua untuk mengingatkan tugas PR..." required></textarea>
+                <p class="text-xs text-ink-500 mt-1">Catatan ini akan langsung muncul di Portal Wali Murid siswa yang dipilih.</p>
+            </div>
+
+            <button type="submit" class="bg-gold-500 hover:bg-gold-400 text-green-900 font-bold py-2.5 px-6 rounded-sm transition border border-gold-600 flex items-center gap-2">
+                <span>💾</span> Kirim Catatan ke Wali Murid
+            </button>
+        </form>
+    </div>
+
+    {{-- 🔴 BARU: RIWAYAT CATATAN YANG SUDAH DIKIRIM --}}
+    <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border border-line">
+        <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2 flex items-center gap-2">
+            🕒 Riwayat Catatan yang Sudah Dikirim
+        </h3>
+        <div class="space-y-3 max-h-80 overflow-y-auto pr-2">
+            @forelse($riwayatCatatan as $catatan)
+            <div class="bg-paper-dim p-4 rounded-sm border border-line">
+                <div class="flex justify-between items-start mb-2">
+                    <p class="font-bold text-ink-900 text-sm">Untuk: {{ $catatan->siswa->nama }}</p>
+                    <span class="text-xs text-ink-500 bg-white px-2 py-1 rounded-sm border border-line">📅 {{ \Carbon\Carbon::parse($catatan->tanggal)->isoFormat('D MMM Y') }}</span>
+                </div>
+                <p class="text-sm text-ink-700 whitespace-pre-line leading-relaxed">{{ $catatan->isi_catatan }}</p>
+            </div>
+            @empty
+            <div class="text-center py-8 bg-paper-dim rounded-sm border border-line border-dashed">
+                <p class="text-ink-500 italic text-sm">Belum ada catatan yang dikirim.</p>
+            </div>
+            @endforelse
+        </div>
+    </div>
+
+    {{-- JADWAL MENGAJAR PRIBADI --}}
+    <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border border-line">
+        <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">📚 Jadwal Mengajar Saya Hari Ini</h3>
+        @if($jadwalPribadi->count() > 0)
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-paper-dim text-ink-700 border-b border-line">
+                    <tr>
+                        <th class="p-3">Jam</th>
+                        <th class="p-3">Kelas</th>
+                        <th class="p-3">Mapel</th>
+                        <th class="p-3">Status Ceklok</th>
+                        <th class="p-3">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    @foreach($jadwalPribadi as $jadwal)
+                    <tr>
+                        <td class="p-3 font-bold text-ink-900">{{ $jadwal->jam_ke }}</td>
+                        <td class="p-3">{{ $jadwal->rombel->kode }}</td>
+                        <td class="p-3">{{ $jadwal->mapel->nama }}</td>
+                        <td class="p-3">
+                            @if($jadwal->cekloks->count() > 0)
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-sm text-xs font-bold border border-green-700">✅ Sudah Ceklok</span>
+                            @else
+                                <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded-sm text-xs font-bold border border-gray-400">Belum</span>
+                            @endif
+                        </td>
+                        <td class="p-3">
+                            @if($jadwal->cekloks->count() > 0)
+                                <a href="/guru/jurnal/{{ $jadwal->cekloks->first()->id }}" class="text-blue-600 hover:text-blue-800 text-xs font-bold underline">Lanjutkan Jurnal</a>
+                            @else
+                                <form method="POST" action="/guru/ceklok/{{ $jadwal->id }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="bg-green-700 hover:bg-green-800 text-white px-3 py-1 rounded-sm text-xs font-bold transition">Ceklok Sekarang</button>
+                                </form>
+                            @endif
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @else
+        <p class="text-ink-500 italic text-center py-4">Tidak ada jadwal mengajar hari ini.</p>
+        @endif
+    </div>
+
+    {{-- MONITORING GURU DI KELAS --}}
+    <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border border-line">
+        <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">👀 Monitoring Guru di Kelas {{ $rombel->kode }}</h3>
+        @if($jadwalKelas->count() > 0)
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-paper-dim text-ink-700 border-b border-line">
+                    <tr>
+                        <th class="p-3">Jam</th>
+                        <th class="p-3">Mapel</th>
+                        <th class="p-3">Guru</th>
+                        <th class="p-3">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line">
+                    @foreach($jadwalKelas as $jadwal)
+                    <tr>
+                        <td class="p-3 font-bold text-ink-900">{{ $jadwal->jam_ke }}</td>
+                        <td class="p-3">{{ $jadwal->mapel->nama }}</td>
+                        <td class="p-3">{{ $jadwal->guru->nama }}</td>
+                        <td class="p-3">
+                            @if($jadwal->cekloks->count() > 0)
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-sm text-xs font-bold border border-green-700">✅ Hadir</span>
+                            @else
+                                <span class="bg-red-50 text-red-700 px-2 py-1 rounded-sm text-xs font-bold border border-red-600">Belum Ceklok</span>
+                            @endif
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @else
+        <p class="text-ink-500 italic text-center py-4">Tidak ada jadwal pelajaran hari ini.</p>
+        @endif
+    </div>
+
+    {{-- DAFTAR SISWA --}}
+    <div class="bg-paper rounded-sm shadow-md p-6 border border-line">
+        <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">👥 Daftar Siswa ({{ $siswaList->count() }})</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            @foreach($siswaList as $index => $siswa)
+            <div class="bg-paper-dim p-3 rounded-sm border border-line flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-green-700 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                    {{ $index + 1 }}
+                </div>
+                <div class="min-w-0">
+                    <p class="text-sm font-bold text-ink-900 truncate">{{ $siswa->siswa->nama }}</p>
+                    <p class="text-xs text-ink-500 truncate">NISN: {{ $siswa->siswa->nisn ?? '-' }}</p>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+@endsection

@@ -60,6 +60,25 @@
             </div>
         </div>
 
+        <!-- 🔴 BARU: Catatan Wali Kelas (Full Width, Paling Atas) -->
+        <div class="bg-paper rounded-sm shadow-md p-6 mb-6 border-l-4 border-blue-600 border border-line md:col-span-2">
+            <h3 class="text-lg font-heading font-semibold text-ink-900 mb-3 flex items-center gap-2">
+                📌 Catatan Khusus dari Wali Kelas
+            </h3>
+            @if($catatanTerbaru)
+                <div class="bg-blue-050 p-4 rounded-sm border border-blue-200">
+                    <p class="text-ink-900 text-sm leading-relaxed whitespace-pre-line">{{ $catatanTerbaru->isi_catatan }}</p>
+                    <p class="text-xs text-ink-500 mt-3 text-right">
+                        Ditulis oleh: {{ $catatanTerbaru->guru->nama ?? 'Wali Kelas' }} • {{ \Carbon\Carbon::parse($catatanTerbaru->tanggal)->isoFormat('D MMMM Y') }}
+                    </p>
+                </div>
+            @else
+                <div class="bg-paper-dim p-4 rounded-sm border border-line text-center">
+                    <p class="text-ink-500 italic text-sm">Belum ada catatan khusus dari Wali Kelas untuk periode ini.</p>
+                </div>
+            @endif
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             
             <!-- Rekap Absensi -->
@@ -123,7 +142,6 @@
                                     @endif
                                 </p>
                                 <p class="text-xs text-ink-500 mt-1">📅 {{ \Carbon\Carbon::parse($item->tanggal)->isoFormat('D MMM Y') }} • 👨‍🏫 {{ $item->pembina->nama ?? 'Pembina' }} • Kelompok: {{ $item->kelompok->nama_kelompok ?? '-' }}</p>
-                                
                                 @if($item->catatan)
                                     <p class="text-xs text-ink-700 mt-2 italic bg-white p-2 rounded-sm border border-line">📝 {{ $item->catatan }}</p>
                                 @endif
@@ -139,7 +157,7 @@
                 </div>
             </div>
 
-            <!-- 🔴 BARU: Jurnal Mengajar Hari Ini (Full Width) -->
+            <!-- Jurnal Mengajar Hari Ini (Full Width) -->
             <div class="bg-paper rounded-sm shadow-md p-6 border border-line md:col-span-2">
                 <h3 class="text-lg font-heading font-semibold text-ink-900 mb-4 border-b border-line pb-2">📝 Jurnal Mengajar Hari Ini</h3>
                 <div class="space-y-3 max-h-64 overflow-y-auto pr-2">

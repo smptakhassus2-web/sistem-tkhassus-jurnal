@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use App\Models\Rombel;
 use App\Models\RombelSiswa;
-use App\Models\Jadwal;
 use App\Models\Absensi7Kaih;
+use App\Models\Jadwal;
 use App\Models\JadwalPiket;
 use App\Models\KelompokBtq;
+use App\Models\CatatanWaliKelas; // 🔴 BARU: Memanggil model Catatan
 use Carbon\Carbon;
 
 class WaliKelasController extends Controller
@@ -25,7 +27,7 @@ class WaliKelasController extends Controller
 
         $siswaList = RombelSiswa::where('rombel_id', $rombel->id)->with('siswa')->orderBy('siswa_id')->get();
         $siswaIds = $siswaList->pluck('siswa_id')->toArray();
-        
+
         $rekapAbsensi = Absensi7Kaih::where('tanggal', $tanggalHariIni)
                                     ->whereIn('siswa_id', $siswaIds)
                                     ->where('status', '!=', 'Hadir')
@@ -37,6 +39,14 @@ class WaliKelasController extends Controller
                                  $q->whereDate('tanggal', $tanggalHariIni); 
                              }])
                              ->orderBy('jam_ke', 'asc')->get();
+
+        // 🔴 BARU: Ambil 5 catatan terakhir yang ditulis oleh Wali Kelas ini untuk siswanya
+        $riwayatCatatan = CatatanWaliKelas::where('guru_id', $user->id)
+            ->whereIn('siswa_id', $siswaIds)
+            ->with('siswa')
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get();
 
         // ==========================================
         // BAGIAN 2: DATA PRIBADI GURU (TUGAS & JADWAL)
@@ -50,7 +60,6 @@ class WaliKelasController extends Controller
         if ($isBtq) $tasks[] = ['tipe' => 'btq', 'judul' => 'Absensi Kelompok BTQ', 'icon' => '📖', 'url' => '/absensi-pagi/form/btq'];
         if ($isTahfidz) $tasks[] = ['tipe' => 'tahfidz', 'judul' => 'Absensi Program Tahfidz', 'icon' => '🕌', 'url' => '/absensi-pagi/form/tahfidz'];
 
-        // PENTING: Eager load 'cekloks' agar tombol 'Lanjutkan Jurnal' berfungsi
         $jadwalPribadi = Jadwal::where('guru_id', $user->id)
                                ->where('hari', $hariIni)
                                ->with(['mapel', 'rombel', 'cekloks' => function($q) use ($tanggalHariIni) {
@@ -60,7 +69,24 @@ class WaliKelasController extends Controller
 
         return view('wali_kelas.dashboard', compact(
             'user', 'rombel', 'siswaList', 'jadwalKelas', 'hariIni', 'tanggalHariIni', 
-            'rekapAbsensi', 'tasks', 'jadwalPribadi'
+            'rekapAbsensi', 'tasks', 'jadwalPribadi', 'riwayatCatatan' // 🔴 BARU: Tambahkan riwayatCatatan
         ));
+    }
+
+    // 🔴 BARU: Fungsi untuk menyimpan catatan wali kelas
+    public function storeCatatan(Request $request) {
+        $request->validate([
+            'siswa_id' => 'required|exists:siswas,id',
+            'isi_catatan' => 'required|string|max:1000'
+        ]);
+
+        CatatanWaliKelas::create([
+            'siswa_id' => $request->siswa_id,
+            'guru_id' => auth()->id(),
+            'tanggal' => Carbon::today()->format('Y-m-d'),
+            'isi_catatan' => $request->isi_catatan
+        ]);
+
+        return redirect()->back()->with('success', 'Alhamdulillah, catatan berhasil dikirim ke Wali Murid.');
     }
 }
