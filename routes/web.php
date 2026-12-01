@@ -60,8 +60,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/btq/cetak', [AdminBtqController::class, 'cetak'])->name('admin.btq.cetak');
     });
 
-    // ---- Fitur untuk pegawai sekolah (DIPERBAIKI: Menggunakan role asli dari database)
-    Route::middleware('role:guru_mapel,guru_tahfidz,pembina_btq,wali_kelas')->group(function () {
+    // ---- Fitur untuk pegawai sekolah (Guru Mapel, Wali Kelas, Pembina BTQ)
+    Route::middleware('role:guru_mapel,pembina_btq,wali_kelas')->group(function () {
         // Guru: ceklok & jurnal
         Route::get('/guru', [GuruController::class, 'index'])->name('guru.dashboard');
         Route::post('/guru/ceklok/{jadwalId}', [GuruController::class, 'ceklok']);
@@ -77,14 +77,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/absensi-pagi/form/{tipe}', [AbsensiPagiController::class, 'form'])->name('absensi.pagi.form');
         Route::post('/absensi-pagi/simpan', [AbsensiPagiController::class, 'store'])->name('absensi.pagi.store');
 
-        // Setoran Tahfidz
-        Route::get('/tahfidz', [TahfidzController::class, 'index'])->name('tahfidz.index');
-        Route::post('/tahfidz', [TahfidzController::class, 'store']);
-
         // Penilaian BTQ (pembina dicek di controller)
         Route::get('/btq', [BtqController::class, 'index'])->name('btq.index');
         Route::post('/btq', [BtqController::class, 'store']);
         Route::get('/btq/cetak', [BtqController::class, 'cetak'])->name('btq.cetak');
+    });
+
+    // ---- KHUSUS GURU TAHFIDZ SAJA (Dipisah agar tidak bisa diakses guru mapel)
+    Route::middleware('role:guru_tahfidz')->group(function () {
+        Route::get('/tahfidz', [TahfidzController::class, 'index'])->name('tahfidz.index');
+        Route::post('/tahfidz', [TahfidzController::class, 'store']);
     });
 
     // ---- Portal wali murid
@@ -106,4 +108,10 @@ Route::middleware('auth')->group(function () {
         $crud('jadwal', AdminJadwalController::class, 'admin.jadwal');
         $crud('jadwal-piket', AdminJadwalPiketController::class, 'admin.jadwal_piket');
     });
-}); // update fix role
+        // ---- Pengaturan Sistem (Khusus Admin & Kepsek)
+    Route::middleware('role:admin,kepsek')->prefix('pengaturan')->group(function () {
+        Route::get('/', [\App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
+        Route::post('/password', [\App\Http\Controllers\SettingsController::class, 'updatePassword'])->name('settings.password');
+        Route::post('/wali-murid', [\App\Http\Controllers\SettingsController::class, 'createWaliMurid'])->name('settings.wali_murid');
+    });
+});

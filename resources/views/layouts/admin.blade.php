@@ -145,7 +145,6 @@
                 <span class="flex-1">Laporan Tahfidz</span>
             </a>
 
-            {{-- 🔴 BARU: Menu Jurnal BTQ (Sesuai Permintaan) --}}
             <a href="{{ route('admin.btq.index') }}"
                  class="flex items-center gap-2 px-4 py-2.5 text-sm whitespace-nowrap transition
                     {{ request()->routeIs('admin.btq.*') ? 'bg-gold-500 text-green-900 font-bold' : 'text-paper-dim hover:bg-green-800 hover:text-white' }}">
@@ -162,11 +161,13 @@
                 <span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded font-bold flex-shrink-0">Segera</span>
             </span>
 
-            <span class="flex items-center gap-2 px-4 py-2.5 text-sm whitespace-nowrap text-paper-dim opacity-50 cursor-not-allowed">
+            {{-- 🔴 DIUBAH: Menu Pengaturan Sekarang Aktif --}}
+            <a href="{{ route('settings.index') }}"
+               class="flex items-center gap-2 px-4 py-2.5 text-sm whitespace-nowrap transition
+                      {{ request()->routeIs('settings.*') ? 'bg-gold-500 text-green-900 font-bold' : 'text-paper-dim hover:bg-green-800 hover:text-white' }}">
                 <span class="w-5 text-center flex-shrink-0">⚙️</span>
                 <span class="flex-1">Pengaturan</span>
-                <span class="text-[9px] bg-red-600 text-white px-1.5 py-0.5 rounded font-bold flex-shrink-0">Segera</span>
-            </span>
+            </a>
 
         </nav>
 

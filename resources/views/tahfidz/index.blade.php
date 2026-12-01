@@ -33,6 +33,7 @@
             <div class="flex items-center space-x-4">
                 <p class="text-sm font-bold hidden md:block">{{ auth()->user()->nama }}</p>
                 <form method="POST" action="/logout">@csrf<button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-sm text-sm font-bold transition">Keluar</button></form>
+                <a href="/guru" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-sm text-sm font-bold transition border border-green-600">&larr; Kembali</a>
             </div>
         </div>
     </nav>
